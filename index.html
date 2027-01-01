@@ -310,17 +310,54 @@ tr:hover td{background:rgba(22,166,161,.06)}
   color:var(--mu);border-radius:8px}
 .pw-clear:hover{background:var(--bg)}
 
+/* =====================================================================
+   PRINT — warbixinta Ctrl+P / Save as PDF
+   Midabka oo dhan cad ayuu noqonayaa, dark mode uma dhicin
+   ===================================================================== */
 @media print{
-  :root{color-scheme:light}
-  header,nav,.fab,.modebar,.tabs,.no-print,.st,.status-bar,.toast,.icon-btn,
-  .act-grid,#fab,.hero{display:none!important}
-  body{background:#fff;color:#000}
-  main{padding:0;max-width:100%}
-  .c,.p-card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}
-  .p-card{background:#142B4A!important;-webkit-print-color-adjust:exact;
-    print-color-adjust:exact}
-  table{min-width:0}
-  th{background:#f0f0f0!important}
+  @page{size:A4;margin:10mm}
+
+  :root,:root[data-theme=dark],:root:not([data-theme=light]){
+    color-scheme:light;
+    --bg:#FFFFFF;--card:#FFFFFF;--tx:#18283B;--mu:#556579;--br:#B6C3D4;
+    --th-bg:#F3F6FA;--shadow:none;--shadow-lg:none;
+    --ok:#11704D;--bad:#BF2F2F;--warn:#8A5A00;
+  }
+  html,body{background:#fff!important;color:#18283B!important;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body::before{content:none!important}
+
+  header,nav,.fab,.tabs,.modebar,.top,.st,.status-bar,.toast,
+  .icon-btn,.act-grid,.no-print,.md,button,select,input{display:none!important}
+
+  main{padding:0!important;max-width:100%!important}
+
+  .hero{display:flex!important;background:#142B4A!important;color:#fff!important;
+    box-shadow:none!important;border-radius:10px;padding:14px 16px;margin-bottom:10px;
+    break-inside:avoid}
+  .hero *{color:inherit!important;text-shadow:none!important;filter:none!important}
+  .hero-amount{font-size:26pt!important}
+  .hero-icon{display:none}
+
+  .g{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}
+  .c,.p-card{background:#fff!important;border:1px solid #B6C3D4!important;
+    box-shadow:none!important;border-radius:8px;break-inside:avoid}
+  .p-card{background:#142B4A!important;color:#fff!important}
+  .p-card *{color:#fff!important}
+  .bar{background:#E2E8F0!important}
+  .bar i{background:#142B4A!important}
+
+  .tw{overflow:visible!important}
+  table{width:100%!important;min-width:0!important;font-size:9pt;
+    border-collapse:collapse}
+  th,td{padding:4px 5px!important;white-space:normal!important;
+    border-bottom:1px solid #D6DEE9}
+  th{background:#F3F6FA!important;color:#18283B!important;position:static}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+
+  h2{color:#142B4A!important;font-size:11pt;break-after:avoid}
+  a{color:#18283B!important;text-decoration:none}
 }
 </style>
 </head>
@@ -1040,145 +1077,171 @@ function loadPdfLibs(){
 function buildPdfDoc(reportKey){
   return loadPdfLibs().then(({jsPDF})=>{
     const t=T();
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
-                     || window.innerWidth < 700;
-    const wideReports = ["b","p","c"];
-    const useLandscape = isMobile && wideReports.includes(reportKey);
-    const orientation = useLandscape ? "landscape" : "portrait";
-
-    const doc=new jsPDF({orientation, unit:"mm", format:"a4", compress:true});
+    const doc=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
     const W=doc.internal.pageSize.getWidth();
-    const margin = isMobile ? 8 : 14;
-    const baseFont = isMobile ? 11 : 8.5;
-    const headFont = isMobile ? 11 : 8.5;
-    const titleFont = isMobile ? 16 : 13;
-
-    const titles={s:"Warbixin Shaqsi",b:"Warbixin Bil-bil",p:"Warbixin Xubnaha",c:"Warbixin Qabeyaasha",g:"Warbixin Guud"};
+    const H=doc.internal.pageSize.getHeight();
+    const M=12;
+    const NAVY=[20,43,74], TEAL=[22,166,161], INK=[24,40,59], MUTED=[100,112,130];
+    const GREEN=[17,112,77], RED=[191,47,47], GREY=[243,246,250], TOT=[226,235,245];
+    const titles={s:"Warbixin Shaqsi",b:"Warbixin Bil-bil",p:"Warbixin Xubnaha",
+      c:"Warbixin Qabeyaasha",g:"Warbixin Guud"};
     const title=titles[reportKey]||"Warbixin";
+    const right={halign:"right"};
 
-    doc.setFillColor(20,43,74);
-    doc.rect(0,0,W,isMobile?30:26,"F");
+    const footer=(d)=>{
+      doc.setFont("helvetica","normal"); doc.setFontSize(8); doc.setTextColor(...MUTED);
+      doc.text(`Reer Kulmiye Cali — ${title}`, M, H-6);
+      doc.text(`Bog ${d.pageNumber}`, W-M, H-6, {align:"right"});
+    };
+
+    doc.setFillColor(...NAVY); doc.rect(0,0,W,32,"F");
     doc.setTextColor(255,255,255);
-    doc.setFont("helvetica","bold"); doc.setFontSize(isMobile?16:14);
-    doc.text("Reer Kulmiye Cali", margin, isMobile?12:11);
-    doc.setFont("helvetica","normal"); doc.setFontSize(isMobile?10:9);
-    doc.text(`Warbixin: ${title} · Sanadka ${YEAR} · Xilliga: ${billedLabel}`,
-      margin, isMobile?20:17);
-    doc.text(`Taariikhda: ${todayLong()}`, W-margin, isMobile?20:17, {align:"right"});
+    doc.setFont("helvetica","bold"); doc.setFontSize(16);
+    doc.text("Reer Kulmiye Cali", M, 13);
+    doc.setFont("helvetica","normal"); doc.setFontSize(9);
+    doc.text(`Sanadka ${YEAR} · Xilliga: ${billedLabel}`, M, 22);
+    doc.text(`Taariikh: ${todayLong()}`, W-M, 22, {align:"right"});
 
-    let y = isMobile ? 38 : 32;
-    doc.setTextColor(24,40,59);
+    let y=42;
+    doc.setFont("helvetica","bold"); doc.setFontSize(14); doc.setTextColor(...INK);
+    doc.text(title.toUpperCase(), M, y); y+=2.5;
+    doc.setDrawColor(...TEAL); doc.setLineWidth(.8); doc.line(M,y,M+30,y); y+=8;
 
-    doc.setFont("helvetica","bold"); doc.setFontSize(titleFont);
-    doc.text(title.toUpperCase(), margin, y); y+=3;
-    doc.setDrawColor(22,166,161); doc.setLineWidth(.7);
-    doc.line(margin,y,margin+38,y); y += isMobile?9:7;
-
-    const addTable=(headers,rows,opts={})=>{
-      doc.autoTable({
-        startY:y, head:[headers], body:rows,
-        margin:{left:margin,right:margin},
-        styles:{
-          fontSize: baseFont,
-          cellPadding: isMobile?3:2,
-          overflow:"linebreak",
-          lineColor:[226,232,240], lineWidth:.1,
-          textColor:[24,40,59],
-          minCellHeight: isMobile?8:0,
-        },
-        headStyles:{
-          fillColor:[20,43,74], textColor:[255,255,255],
-          fontStyle:"bold", fontSize: headFont,
-          cellPadding: isMobile?3:2,
-        },
-        alternateRowStyles:{fillColor:[243,246,250]},
-        theme:"grid",
-        ...opts,
-        didDrawPage:(data)=>{
-          const ph=doc.internal.pageSize.getHeight();
-          doc.setFontSize(isMobile?9:8); doc.setTextColor(120,128,150);
-          doc.text(`Reer Kulmiye Cali — ${title} — ${todayLong()}`,
-            margin, ph-6);
-          doc.text(`Bog ${data.pageNumber}`, W-margin, ph-6, {align:"right"});
-        }
+    const stats=(items)=>{
+      const gap=3, n=items.length, bw=(W-2*M-gap*(n-1))/n;
+      items.forEach((it,i)=>{
+        const x=M+i*(bw+gap), col=it[2]||NAVY;
+        doc.setFillColor(...GREY); doc.roundedRect(x,y,bw,19,2.5,2.5,"F");
+        doc.setFillColor(...col); doc.rect(x,y+3,1.2,13,"F");
+        doc.setFont("helvetica","bold"); doc.setFontSize(7); doc.setTextColor(...MUTED);
+        doc.text(String(it[0]).toUpperCase(), x+4, y+6.5);
+        doc.setFontSize(12); doc.setTextColor(...(it[2]||INK));
+        doc.text(String(it[1]), x+4, y+14.5);
       });
-      y=doc.lastAutoTable.finalY+6;
+      y+=25;
+    };
+
+    const heading=(text)=>{
+      doc.setFont("helvetica","bold"); doc.setFontSize(10.5); doc.setTextColor(...NAVY);
+      doc.text(text, M, y); y+=3;
+    };
+
+    const table=(head,body,cols={},total=false)=>{
+      doc.autoTable({
+        startY:y, head:[head], body:body.map(r=>r.map(v=>String(v??""))),
+        margin:{left:M,right:M,bottom:14},
+        theme:"grid",
+        styles:{font:"helvetica",fontSize:9,cellPadding:2.5,textColor:INK,
+          lineColor:[214,222,233],lineWidth:.15,valign:"middle",overflow:"linebreak"},
+        headStyles:{fillColor:NAVY,textColor:255,fontStyle:"bold",fontSize:8.5},
+        alternateRowStyles:{fillColor:GREY},
+        columnStyles:cols,
+        didParseCell:(d)=>{
+          if(d.section!=="body") return;
+          const v=String(d.cell.raw??"");
+          if(v==="OK") d.cell.styles.textColor=GREEN;
+          else if(v.startsWith("Maqan")) d.cell.styles.textColor=RED;
+          if(total && d.row.index===body.length-1){
+            d.cell.styles.fontStyle="bold"; d.cell.styles.fillColor=TOT;
+          }
+        },
+        didDrawPage:footer
+      });
+      y=doc.lastAutoTable.finalY+8;
     };
 
     if(reportKey==="s"){
       const m=S.m[selPersonIdx]||S.m[0];
-      if(m){
+      if(!m){
+        doc.setFont("helvetica","normal"); doc.setFontSize(10); doc.text("Xubin lama helin", M, y);
+      } else {
         const md=+m.d||0, yg=md*9, tp=paid(m), bo=owedAmt(m), yr=Math.max(0,yg-tp);
-        doc.setFontSize(isMobile?13:10); doc.setFont("helvetica","bold");
-        doc.text(`Magaca: ${m.n}`, margin, y); y+=isMobile?7:5;
-        doc.setFont("helvetica","normal");
-        y+=isMobile?3:2;
-        addTable(
-          ["Lagu talagalay","Qiimaha"],
-          [
-            ["Bishii", fmtMoney(md)],
-            ["Sanadka (9 bil)", fmtMoney(yg)],
-            ["La bixiyay", fmtMoney(tp)],
-            [`Ku dhiman (${billedLabel})`, fmtMoney(bo)],
-            ["Sanadka hadhay", fmtMoney(yr)],
-          ],
-          {columnStyles:{0:{fontStyle:"bold"},1:{halign:"right"}}}
-        );
+        doc.setFont("helvetica","bold"); doc.setFontSize(16); doc.setTextColor(...INK);
+        doc.text(m.n, M, y); y+=6;
+        doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor(...MUTED);
+        doc.text(m.g||"", M, y); y+=7;
+        stats([
+          ["Bishii", fmtMoney(md)],
+          ["Sanadka (9 bil)", fmtMoney(yg)],
+          ["La bixiyay", fmtMoney(tp), GREEN],
+          ["Ku dhiman", fmtMoney(bo), bo>0?RED:GREEN],
+        ]);
+        heading("Bil-bil");
         const rows=MN.map((n,k)=>{
-          const v=+m.p[k]||0;
-          const billed=k<cur;
-          const rem=billed?Math.max(0,md-v):0;
-          const st=md>0&&v>=md?"OK":v>0?"Qayb":billed?"Maqan":"Weli lama dallacin";
+          const v=+m.p[k]||0, billed=k<cur, rem=billed?Math.max(0,md-v):0;
+          const st = md>0 && v>=md ? "OK" : v>0 ? "Qayb" : billed ? "Maqan" : "Weli lama dallacin";
           return [n, fmtMoney(md), fmtMoney(v), billed?fmtMoney(rem):"—", st];
         });
-        addTable(["Bil","Laga rabo","La bixiyay","Ku dhiman","Xaalad"], rows);
+        rows.push(["TOTAL", fmtMoney(yg), fmtMoney(tp), fmtMoney(bo), `Hadhay: ${fmtMoney(yr)}`]);
+        table(["Bil","Laga rabo","La bixiyay","Ku dhiman","Xaalad"], rows,
+          {1:right,2:right,3:right}, true);
       }
     }
     else if(reportKey==="b"){
-      addTable(
-        ["Bil","La rabo","La qabtay","Maqan","%","Bixiyey","Xaalad"],
-        MN.map((n,i)=>{
-          const o=mon(i);
-          const fut=i>=cur;
-          return [n, fmtMoney(o.R), fmtMoney(o.pd), fut?"—":fmtMoney(o.miss),
-            fut?"—":o.pc+"%", fut?"—":`${o.n}/${S.m.length}`,
-            fut?"Weli lama dallacin":o.miss>0?"Maqan":"OK"];
-        }).concat([["TOTAL",fmtMoney(t.yr),fmtMoney(t.pd),fmtMoney(t.miss),
-          fmtPct(t.pd,t.yr),"",""]])
-      );
+      stats([
+        ["La rabo", fmtMoney(t.yr)],
+        ["La qabtay", fmtMoney(t.pd), GREEN],
+        ["Maqan", fmtMoney(t.miss), t.miss>0?RED:GREEN],
+        ["Qabasho", fmtPct(t.pd,t.yr)],
+      ]);
+      heading("Bil-bil");
+      const rows=MN.map((n,i)=>{
+        const o=mon(i), fut=i>=cur;
+        return [n, fmtMoney(o.R), fmtMoney(o.pd), fut?"—":fmtMoney(o.miss),
+          fut?"—":o.pc+"%", fut?"—":`${o.n}/${S.m.length}`,
+          fut?"Weli lama dallacin":(o.miss>0?"Maqan":"OK")];
+      });
+      rows.push(["TOTAL", fmtMoney(t.yr), fmtMoney(t.pd), fmtMoney(t.miss), fmtPct(t.pd,t.yr), "", ""]);
+      table(["Bil","La rabo","La qabtay","Maqan","%","Bixiyey","Xaalad"], rows,
+        {1:right,2:right,3:right,4:right,5:right}, true);
     }
     else if(reportKey==="p"){
-      addTable(
-        ["Magac","Bishii","La bixiyay","Maqan","Bilo","Xaalad"],
-        membersStats().map(x=>[x.m.n,
-          fmtMoney(x.m.d),fmtMoney(x.pd),fmtMoney(x.amt),x.o.length,
-          x.o.length?"Maqan":"✓"])
-      );
+      stats([
+        ["Xubno", S.m.length],
+        ["La bixiyay", fmtMoney(t.pd), GREEN],
+        ["Maqan", fmtMoney(t.miss), t.miss>0?RED:GREEN],
+      ]);
+      heading("Xubnaha");
+      table(["Magac","Bishii","La bixiyay","Maqan","Bilo","Xaalad"],
+        membersStats().map(x=>[x.m.n, fmtMoney(x.m.d), fmtMoney(x.pd),
+          fmtMoney(x.amt), x.o.length, x.o.length?"Maqan":"OK"]),
+        {1:right,2:right,3:right,4:right});
     }
     else if(reportKey==="c"){
       const rows=collectorsSummary();
       const tot=rows.reduce((a,r)=>a+r[1].total,0);
-      addTable(
-        ["Qabeye","Diiwaanno","Wadarta","%"],
-        rows.map(([n,v])=>[n,v.count,fmtMoney(v.total),fmtPct(v.total,tot)])
-          .concat([["TOTAL",S.t.length,fmtMoney(tot),"100%"]])
-      );
+      stats([
+        ["Diiwaanno", S.t.length],
+        ["Wadarta", fmtMoney(tot), GREEN],
+      ]);
+      heading("Wadarta qabeyaasha");
+      table(["Qabeye","Diiwaanno","Wadarta","%"],
+        rows.map(([n,v])=>[n, v.count, fmtMoney(v.total), fmtPct(v.total,tot)])
+          .concat([["TOTAL", S.t.length, fmtMoney(tot), "100%"]]),
+        {1:right,2:right,3:right}, true);
+      heading("Diiwaannada");
+      table(["Taariikh","Bil","Magac","Qabeye","Lacag"],
+        S.t.slice().reverse().map(x=>[x.d||"—", x.b, x.w||"—", x.c||"—", fmtMoney(x.a)]),
+        {4:right});
     }
     else {
-      addTable(
-        ["Qodob","Qiimaha"],
-        [
-          ["Hadafka sanadka (9 bil)", fmtMoney(t.yr)],
-          ["La bixiyay (grid)", fmtMoney(t.pd)],
-          ["Qabasho diiwaan geliyay", fmtMoney(t.lg)],
-          ["Farqi (grid − diiwaan)", fmtMoney(t.pd-t.lg)],
-          ["Bixin", fmtMoney(t.ex)],
-          ["Lacagta la hayo", fmtMoney(t.hand)],
-          [`Maqan (${billedLabel})`, fmtMoney(t.miss)],
-          ["Qabasho %", fmtPct(t.pdn,t.dn)],
-        ],
-        {columnStyles:{0:{fontStyle:"bold"},1:{halign:"right"}}}
-      );
+      stats([
+        ["Hadaf sanadka", fmtMoney(t.yr)],
+        ["La bixiyay", fmtMoney(t.pd), GREEN],
+        ["Bixin", fmtMoney(t.ex)],
+        ["La hayo", fmtMoney(t.hand), t.hand<0?RED:GREEN],
+      ]);
+      heading("Faahfaahin");
+      table(["Qodob","Qiimaha"],[
+        ["Hadafka sanadka (9 bil)", fmtMoney(t.yr)],
+        ["La bixiyay (grid)", fmtMoney(t.pd)],
+        ["Qabasho diiwaan geliyay", fmtMoney(t.lg)],
+        ["Farqi (grid − diiwaan)", fmtMoney(t.pd-t.lg)],
+        ["Bixin", fmtMoney(t.ex)],
+        ["Lacagta la hayo", fmtMoney(t.hand)],
+        [`Maqan (${billedLabel})`, fmtMoney(t.miss)],
+        ["Qabasho %", fmtPct(t.pdn,t.dn)],
+      ], {1:right});
     }
 
     return doc;
